@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f1e9">
+  <title>Private Watch — together, privately</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f1e9;
+      --surface: #fffefa;
+      --ink: #1d2724;
+      --muted: #737a74;
+      --line: #dedfd6;
+      --forest: #244b3e;
+      --forest-2: #17362d;
+      --acid: #d3ef75;
+      --coral: #e98269;
+      --blue: #7395d0;
+      --mono: "DM Mono", monospace;
+      --sans: "DM Sans", sans-serif;
+      --display: "Manrope", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid rgba(115,149,208,.75); outline-offset: 2px; }
+    .topbar { height: 66px; display: flex; align-items: center; justify-content: space-between; padding: 0 4.5vw; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); font: 800 17px var(--display); letter-spacing: 0; white-space: nowrap; }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px 9px 9px 2px; background: var(--forest); color: var(--acid); font-size: 15px; }
+    .top-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 11px var(--mono); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #9da69f; }
+    .status-dot.online { background: #48a878; box-shadow: 0 0 0 3px rgba(72,168,120,.12); }
+    main { width: min(1380px, 100%); margin: 0 auto; padding: 28px 4.5vw 42px; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 8px; color: var(--forest); font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0; font: 700 clamp(26px, 4vw, 40px)/1.08 var(--display); letter-spacing: 0; }
+    .intro-note { max-width: 290px; margin: 0 0 3px; color: var(--muted); font-size: 12px; line-height: 1.6; text-align: right; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 325px; gap: 16px; align-items: stretch; }
+    .watch-column { min-width: 0; }
+    .player-shell { position: relative; display: grid; min-height: 300px; aspect-ratio: 16 / 9; overflow: hidden; place-items: center; background: #18211f; color: white; }
+    .player-shell video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #111815; }
+    .player-shell .remote-player { display: none; }
+    .player-shell.show-remote #player { display: none; }
+    .player-shell.show-remote .remote-player { display: block; }
+    .player-shell video.remote { object-fit: contain; }
+    .empty-player { position: relative; z-index: 1; width: min(380px, 86%); padding: 25px 20px; text-align: center; }
+    .upload-symbol { width: 47px; height: 47px; display: grid; place-items: center; margin: 0 auto 15px; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; color: var(--acid); font-size: 21px; }
+    .empty-player h2 { margin: 0 0 7px; font: 600 18px var(--display); }
+    .empty-player p { margin: 0; color: rgba(255,255,255,.68); font-size: 11px; line-height: 1.6; }
+    .empty-player .choose-file { min-height: 40px; margin-top: 16px; padding: 0 15px; border: 1px solid var(--acid); background: var(--acid); color: var(--forest-2); font-size: 10px; font-weight: 700; cursor: pointer; }
+    .empty-player .choose-file:hover { background: #e2f79c; }
+    .drop-target { position: absolute; z-index: 2; inset: 12px; display: none; place-items: center; border: 2px dashed var(--acid); background: rgba(20,40,33,.82); color: white; font: 600 15px var(--display); pointer-events: none; }
+    .player-shell.dragging .drop-target { display: grid; }
+    .player-shell.has-media .empty-player { display: none; }
+    .player-shell.has-media { cursor: pointer; }
+    .player-controls { position: absolute; z-index: 3; right: 12px; bottom: 12px; left: 12px; display: none; align-items: center; gap: 9px; padding: 9px 11px; background: rgba(15,22,19,.78); backdrop-filter: blur(8px); }
+    .player-shell.has-media .player-controls { display: flex; }
+    .control-button { width: 30px; height: 30px; display: grid; flex: 0 0 auto; place-items: center; border: 0; border-radius: 4px; background: transparent; color: white; cursor: pointer; }
+    .control-button:hover { background: rgba(255,255,255,.14); }
+    .control-button svg { width: 17px; height: 17px; fill: currentColor; }
+    .time-label { flex: 0 0 auto; color: rgba(255,255,255,.78); font: 10px var(--mono); }
+    .seek { min-width: 30px; width: 100%; height: 4px; accent-color: var(--acid); cursor: pointer; }
+    .volume { width: 65px; height: 4px; accent-color: var(--acid); }
+    .video-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 45px; padding: 0 3px; }
+    .player-notice { margin: 0 2px 8px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .player-notice.error { color: #a84331; }
+    .video-name { min-width: 0; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .video-actions { display: flex; align-items: center; gap: 7px; }
+    .video-tools { display: flex; align-items: center; gap: 8px; padding: 3px 0 11px; }
+    .video-tools-note { margin-left: auto; color: var(--muted); font-size: 9px; }
+    .small-button { display: inline-flex; min-height: 31px; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .small-button:hover { border-color: var(--forest); }
+    .small-button svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+    .small-button.primary { border-color: var(--forest); background: var(--forest); color: white; }
+    .small-button.primary:hover { background: var(--forest-2); }
+    .room-card { margin-top: 12px; padding: 16px; border: 1px solid var(--line); background: rgba(255,254,250,.66); }
+    .room-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 11px; }
+    .room-head h2, .chat-head h2 { margin: 0; font: 700 13px var(--display); }
+    .room-state { display: flex; align-items: center; gap: 6px; color: var(--muted); font: 9px var(--mono); }
+    .room-state .status-dot { width: 6px; height: 6px; }
+    .room-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .room-explainer { margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .connection-hint { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .connection-hint.error { color: #a84331; }
+    .connection-hint.success { color: var(--forest); }
+    .chat-panel { min-width: 0; display: flex; min-height: 480px; flex-direction: column; border: 1px solid var(--line); background: var(--surface); }
+    .chat-head { display: flex; align-items: center; justify-content: space-between; padding: 15px 15px 13px; border-bottom: 1px solid var(--line); }
+    .chat-head-title { display: grid; gap: 4px; }
+    .chat-encryption { display: flex; align-items: center; gap: 5px; color: var(--forest); font: 9px var(--mono); }
+    .chat-encryption svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+    .messages { display: flex; flex: 1; flex-direction: column; gap: 12px; overflow-y: auto; padding: 15px; }
+    .chat-empty { margin: auto; max-width: 190px; color: #858b85; font-size: 11px; line-height: 1.65; text-align: center; }
+    .message { max-width: 88%; align-self: flex-start; }
+    .message.mine { align-self: flex-end; }
+    .message-meta { display: flex; justify-content: space-between; gap: 12px; margin: 0 2px 4px; color: #848a84; font: 9px var(--mono); }
+    .message.mine .message-meta { flex-direction: row-reverse; }
+    .message-delivery { color: #737a74; font: 8px var(--mono); }
+    .message-retry { align-self: flex-end; padding: 2px 0; border: 0; background: transparent; color: var(--forest); font-size: 9px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .message-bubble { padding: 9px 11px; background: #edf0e9; color: var(--ink); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .message.mine .message-bubble { background: var(--forest); color: white; }
+    .chat-form { display: grid; grid-template-columns: 1fr 36px; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+    .chat-form input { min-width: 0; height: 40px; padding: 0 11px; border: 1px solid var(--line); background: #fff; font-size: 12px; }
+    .chat-form input:disabled { background: #f3f3ef; }
+    .send-button { display: grid; place-items: center; border: 0; background: var(--forest); color: white; cursor: pointer; }
+    .send-button:disabled { background: #b7c0ba; cursor: not-allowed; }
+    .send-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+    .chat-footnote { margin: -4px 12px 12px; color: #898f89; font-size: 9px; line-height: 1.5; }
+    .privacy-strip { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; margin-top: 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .privacy-item { display: flex; align-items: center; gap: 10px; min-height: 67px; padding: 10px 16px; border-right: 1px solid var(--line); }
+    .privacy-item:last-child { border: 0; }
+    .privacy-icon { width: 29px; height: 29px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #e5e9dd; color: var(--forest); font-size: 13px; }
+    .privacy-item strong { display: block; margin-bottom: 3px; font-size: 10px; }
+    .privacy-item span { display: block; color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .footer-note { display: flex; justify-content: space-between; gap: 14px; padding-top: 15px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .footer-note .adult-tag { flex: 0 0 auto; color: var(--forest); font: 10px var(--mono); }
+    .modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(20,31,26,.76); backdrop-filter: blur(8px); }
+    .modal { width: min(430px, 100%); padding: 26px; background: var(--surface); box-shadow: 0 20px 70px rgba(0,0,0,.2); animation: rise .3s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-mark { width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 18px; border-radius: 12px 12px 12px 3px; background: var(--forest); color: var(--acid); font: 700 15px var(--mono); }
+    .modal h2 { margin: 0 0 9px; font: 700 25px/1.2 var(--display); }
+    .modal-copy { margin: 0 0 19px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .modal label { display: block; margin: 0 0 6px; font-size: 10px; font-weight: 700; }
+    .modal input[type="date"] { width: 100%; min-height: 43px; padding: 0 11px; border: 1px solid var(--line); background: white; }
+    .modal input[type="password"] { width: 100%; min-height: 43px; margin-bottom: 12px; padding: 0 11px; border: 1px solid var(--line); background: white; font-size: 12px; }
+    .crypto-progress { width: 100%; height: 6px; margin: 2px 0 8px; accent-color: var(--forest); }
+    .crypto-status { min-height: 17px; margin: 7px 0 0; color: var(--forest); font-size: 10px; }
+    .crypto-status.error { color: #a84331; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .modal-actions button { min-height: 42px; flex: 1; border: 1px solid var(--forest); background: var(--forest); color: white; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .modal-actions button.secondary { background: transparent; color: var(--forest); }
+    .modal-error { min-height: 16px; margin: 8px 0 0; color: #a84331; font-size: 10px; }
+    .modal-legal { margin: 12px 0 0; color: #898f89; font-size: 9px; line-height: 1.55; }
+    .pair-modal { width: min(560px, 100%); }
+    .pair-step { display: none; }
+    .pair-step.active { display: block; }
+    .pair-tabs { display: flex; gap: 5px; margin: 17px 0; padding: 4px; background: #eeefe9; }
+    .pair-tab { min-height: 34px; flex: 1; border: 0; background: transparent; color: var(--muted); font-size: 10px; font-weight: 600; cursor: pointer; }
+    .pair-tab.active { background: white; color: var(--forest); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .pair-step p { margin: 0 0 10px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .pair-step textarea { width: 100%; min-height: 108px; padding: 10px; resize: vertical; border: 1px solid var(--line); background: white; color: var(--ink); font: 9px/1.5 var(--mono); }
+    .pair-step textarea[readonly] { background: #f6f7f2; }
+    .pair-row { display: flex; gap: 8px; margin-top: 9px; }
+    .pair-row button { min-height: 37px; padding: 0 13px; border: 1px solid var(--forest); background: var(--forest); color: white; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .pair-row button.secondary { background: transparent; color: var(--forest); }
+    .pair-error { min-height: 16px; margin: 9px 0 0 !important; color: #a84331 !important; }
+    .modal-close { float: right; width: 32px; height: 32px; border: 0; background: transparent; font-size: 20px; cursor: pointer; }
+    .toast { position: fixed; z-index: 20; bottom: 22px; left: 50%; padding: 11px 15px; background: var(--forest-2); color: white; font-size: 11px; transform: translate(-50%, 10px); opacity: 0; pointer-events: none; transition: .2s; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    [hidden] { display: none !important; }
+    @media (min-width: 1200px) { main { padding-top: 34px; } .workspace { grid-template-columns: minmax(0,1fr) 350px; gap: 20px; } }
+    @media (max-width: 760px) {
+      .topbar { height: 58px; padding: 0 16px; }
+      .brand { gap: 8px; font-size: 15px; }
+      .brand-mark { width: 28px; height: 28px; }
+      .top-status { gap: 6px; font-size: 9px; white-space: nowrap; }
+      main { padding: 23px 16px 30px; }
+      .intro { align-items: start; margin-bottom: 16px; }
+      .intro-note { max-width: 145px; font-size: 10px; }
+      .workspace { grid-template-columns: 1fr; gap: 12px; }
+      .watch-column { display: contents; }
+      .player-shell { grid-row: 1; }
+      .video-meta { grid-row: 2; }
+      .player-notice { grid-row: 3; }
+      .chat-panel { grid-row: 4; }
+      .video-tools { grid-row: 5; }
+      .room-card { grid-row: 6; margin-top: 0; }
+      .player-shell { min-height: 210px; }
+      .video-meta { align-items: stretch; flex-direction: column; gap: 7px; padding: 8px 2px 5px; }
+      .video-name { width: 100%; font-size: 12px; }
+      .video-actions { width: 100%; }
+      .video-actions .small-button { min-height: 36px; flex: 1; }
+      .chat-panel { min-height: 390px; max-height: 500px; }
+      .chat-head { padding: 13px 13px 11px; }
+      .messages { min-height: 220px; }
+      .privacy-strip { grid-template-columns: 1fr; }
+      .privacy-item { min-height: 57px; padding: 9px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .privacy-item:last-child { border-bottom: 0; }
+      .privacy-item span { font-size: 10px; }
+      .footer-note { align-items: start; }
+      .video-actions .small-button { padding: 0 8px; }
+      .video-tools { flex-wrap: wrap; }
+      .video-tools-note { flex-basis: 100%; margin-left: 0; }
+      .volume { display: none; }
+    }
+    @media (max-width: 410px) {
+      .intro { display: block; }
+      .intro-note { max-width: 100%; margin-top: 8px; text-align: left; }
+      .time-label { font-size: 9px; }
+      .player-controls { right: 6px; bottom: 6px; left: 6px; gap: 4px; padding: 6px; }
+      .control-button { width: 27px; }
+      .video-actions .small-button { min-height: 29px; font-size: 9px; }
+      .room-card { padding: 13px; }
+      .footer-note { display: block; }
+      .footer-note .adult-tag { display: block; margin-top: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Private Watch home"><span class="brand-mark">P</span> private watch</a>
+    <div class="top-status"><span class="status-dot" id="connectionDot"></span><span id="connectionLabel">just you for now</span></div>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">A little room for two</p><h1>Watch close.<br>Stay private.</h1></div>
+      <p class="intro-note">Bring a video, invite one person, and make it your own little screening room.</p>
+    </section>
+    <section class="workspace" aria-label="Watch party">
+      <div class="watch-column">
+        <div class="player-shell" id="playerShell">
+          <video id="player" playsinline preload="metadata"></video>
+          <video id="remotePlayer" class="remote-player" playsinline autoplay></video>
+          <div class="empty-player" id="emptyPlayer"><div class="upload-symbol">+</div><h2>Add an MP4 to start watching</h2><p>Choose an MP4 saved on this device. It stays local unless you invite someone.</p><button class="choose-file" id="emptyChooseVideo" type="button">Choose MP4 video</button></div>
+          <div class="drop-target">Drop to open your video</div>
+          <div class="player-controls" id="playerControls" aria-label="Video controls">
+            <button class="control-button" id="playButton" type="button" title="Play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4v16l13-8z"/></svg></button>
+            <span class="time-label" id="currentTime">0:00</span>
+            <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek video">
+            <span class="time-label" id="duration">0:00</span>
+            <input class="volume" id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+            <button class="control-button" id="fullScreenButton" type="button" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+          </div>
+        </div>
+        <div class="video-meta">
+          <div class="video-name" id="videoName">No video selected</div>
+          <div class="video-actions">
+            <input id="fileInput" type="file" accept=".mp4,video/mp4,video/*" hidden>
+            <button class="small-button" id="chooseVideo" type="button"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Add / share MP4</button>
+            <button class="small-button primary" id="inviteButton" type="button"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-3v6m3-3h-6"/></svg>Invite</button>
+          </div>
+        </div>
+        <p class="player-notice" id="playerNotice" role="status" aria-live="polite" hidden></p>
+        <div class="video-tools" aria-label="Local video encryption tools">
+          <button class="small-button" id="encryptVideoButton" type="button" disabled><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Encrypt a copy</button>
+          <button class="small-button" id="openEncryptedButton" type="button"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Open encrypted video</button>
+          <input id="encryptedFileInput" type="file" accept=".pwatch,application/octet-stream" hidden>
+          <span class="video-tools-note">Encryption and playback stay on this device.</span>
+        </div>
+        <section class="room-card">
+          <div class="room-head"><h2>Your private room</h2><div class="room-state"><span class="status-dot" id="roomDot"></span><span id="roomLabel">Not connected</span></div></div>
+          <div class="room-actions">
+            <button class="small-button" id="copyRoomButton" type="button" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copy room details</button>
+            <button class="small-button" id="disconnectButton" type="button" disabled><svg viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.7 10.7 0 0 1 12 5c5 0 8.3 4.2 9.5 6-.4.6-1.1 1.6-2.1 2.6M6.2 6.2C3.9 7.6 2.7 9.6 2.5 11c.8 1.2 4.1 6 9.5 6 1 0 1.9-.2 2.7-.5"/></svg>Leave room</button>
+          </div>
+          <p class="room-explainer">Both people can add an MP4. When connected, choosing a video shares its live playback directly with the other person. Exchange invites only through a private channel.</p>
+          <p class="connection-hint" id="connectionHint" role="status" aria-live="polite">Checking connection options…</p>
+        </section>
+      </div>
+      <aside class="chat-panel" aria-label="Private chat">
+        <div class="chat-head"><div class="chat-head-title"><h2>Room chat</h2><div class="chat-encryption"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>AES-GCM + WebRTC encryption</div></div><span class="room-state" id="chatState">offline</span></div>
+        <div class="messages" id="messages" aria-live="polite"><div class="chat-empty" id="chatEmpty">Your conversation stays between the two connected browsers. Connect to start chatting.</div></div>
+        <form class="chat-form" id="chatForm"><input id="chatInput" maxlength="1000" autocomplete="off" placeholder="Connect to send a message" aria-label="Chat message" disabled><button class="send-button" id="sendButton" aria-label="Send message" disabled><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Zm0 0L11 13"/></svg></button></form>
+        <p class="chat-footnote">Messages stay on this device. Delivery is confirmed; if a connection drops before confirmation, use Retry.</p>
+      </aside>
+    </section>
+    <section class="privacy-strip" aria-label="Privacy details">
+      <div class="privacy-item"><span class="privacy-icon">↗</span><div><strong>Nothing uploaded</strong><span>Your selected file is read locally, not stored by a service.</span></div></div>
+      <div class="privacy-item"><span class="privacy-icon">⌁</span><div><strong>Direct connection</strong><span>Video and chat travel between browsers using encrypted WebRTC.</span></div></div>
+      <div class="privacy-item"><span class="privacy-icon">×</span><div><strong>No account needed</strong><span>No profile, viewing history, or room database.</span></div></div>
+    </section>
+    <div class="footer-note"><span>Prototype: the public STUN service can observe network addresses, which are also included in invite codes. Production needs a reviewed ICE/TURN setup, HTTPS, and an independent security audit.</span><span class="adult-tag">18+ ONLY</span></div>
+  </main>
+
+  <div class="modal-backdrop" id="ageGate" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+    <div class="modal"><div class="modal-mark">18+</div><p class="eyebrow">Adults only</p><h2 id="ageTitle">Before you come in</h2><p class="modal-copy">Private Watch is intended only for adults aged 18 or older. Enter your date of birth to confirm your age. Your date is checked in this browser and is not sent or saved.</p><label for="birthDate">Date of birth</label><input id="birthDate" type="date" autocomplete="bday"><div class="modal-actions"><button id="ageContinue" type="button">I am 18 or older</button><button class="secondary" id="ageExit" type="button">Leave</button></div><p class="modal-error" id="ageError" role="status"></p><p class="modal-legal">This is a self-attestation gate, not identity verification. Follow the laws and content rules that apply where you live.</p></div>
+  </div>
+
+  <div class="modal-backdrop" id="pairDialog" role="dialog" aria-modal="true" aria-labelledby="pairTitle" hidden>
+    <div class="modal pair-modal"><button class="modal-close" id="pairClose" type="button" aria-label="Close">×</button><p class="eyebrow">Private connection</p><h2 id="pairTitle">Invite someone in</h2>
+      <div class="pair-tabs"><button class="pair-tab active" data-tab="host" type="button">Create invite</button><button class="pair-tab" data-tab="guest" type="button">Join a room</button></div>
+      <div class="pair-step active" id="hostStep"><p>Both of you must open this same website on a reachable address. Localhost only opens on your own device. Choose a video, create an invite, and send the code privately; your guest returns an answer code.</p><textarea id="offerCode" readonly placeholder="Your connection code will appear here"></textarea><div class="pair-row"><button id="createOffer" type="button">Create invite code</button><button class="secondary" id="copyOffer" type="button" disabled>Copy code</button></div><p class="pair-error" id="hostError" role="status"></p><p>After your guest returns their answer, paste it below.</p><textarea id="answerCode" placeholder="Paste the guest's answer code"></textarea><div class="pair-row"><button id="acceptAnswer" type="button">Connect guest</button></div></div>
+      <div class="pair-step" id="guestStep"><p>Open the same reachable website as your host. Paste their invite code, create an answer, and send it back over your private channel.</p><textarea id="guestOffer" placeholder="Paste the host's invite code"></textarea><div class="pair-row"><button id="createAnswer" type="button">Create answer code</button><button class="secondary" id="copyAnswer" type="button" disabled>Copy answer</button></div><textarea id="guestAnswer" readonly placeholder="Your answer code will appear here"></textarea><p class="pair-error" id="guestError" role="status"></p></div>
+      <p class="modal-legal">The invite contains a bearer key and temporary network details. Anyone who gets it can join and read room messages. Share it only with your guest through a private channel; do not post it publicly.</p>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="videoCryptoDialog" role="dialog" aria-modal="true" aria-labelledby="videoCryptoTitle" hidden>
+    <div class="modal"><button class="modal-close" id="videoCryptoClose" type="button" aria-label="Close">×</button><p class="eyebrow">On this device only</p><h2 id="videoCryptoTitle">Encrypt a video copy</h2><p class="modal-copy" id="videoCryptoCopy">Create an authenticated encrypted file. Keep the passphrase safe; it cannot be recovered.</p>
+      <label for="videoPassphrase">Passphrase</label><input id="videoPassphrase" type="password" minlength="12" autocomplete="new-password" placeholder="Use at least 12 characters">
+      <div id="confirmPassphraseWrap"><label for="confirmVideoPassphrase">Confirm passphrase</label><input id="confirmVideoPassphrase" type="password" minlength="12" autocomplete="new-password" placeholder="Enter it again"></div>
+      <progress class="crypto-progress" id="cryptoProgress" max="100" value="0" hidden></progress><div class="modal-actions"><button id="runVideoCrypto" type="button">Encrypt and download</button><button class="secondary" id="cancelVideoCrypto" type="button">Cancel</button></div><p class="crypto-status" id="cryptoStatus" role="status"></p><p class="modal-legal">The decrypted video is temporarily available to this browser while playing. Use a private device and close the page when finished.</p>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const $ = selector => document.querySelector(selector);
+    const player = $("#player");
+    const remotePlayer = $("#remotePlayer");
+    const playerShell = $("#playerShell");
+    const fileInput = $("#fileInput");
+    const messages = $("#messages");
+    const chatInput = $("#chatInput");
+    const defaultRtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+    const textEncoder = new TextEncoder();
+    const textDecoder = new TextDecoder();
+    const videoChunkSize = 1024 * 1024;
+    const maxVideoBytes = 1024 * 1024 * 1024;
+    const videoMagic = new Uint8Array([80, 87, 86, 49]);
+    let peer = null;
+    let chatChannel = null;
+    let videoTransceiver = null;
+    let audioTransceiver = null;
+    let localCaptureStream = null;
+    let remoteStream = null;
+    let localParticipantId = null;
+    let remoteParticipantId = null;
+    let lastAnnouncedVideoUrl = null;
+    let roomCryptoKey = null;
+    let currentVideoFile = null;
+    let videoCryptoMode = "encrypt";
+    let pendingEncryptedVideo = null;
+    let localVideoUrl = null;
+    let remoteVideo = false;
+    let isRemoteControl = false;
+    let toastTimer = null;
+    let rtcConfigPromise = null;
+    const pendingMessages = new Map();
+    const receivedMessageIds = new Set();
+
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    async function loadRtcConfig() {
+      if (!rtcConfigPromise) {
+        rtcConfigPromise = fetch("/api/private-watch/ice-config", { cache: "no-store" })
+          .then(async response => {
+            if (!response.ok) throw new Error("ICE configuration unavailable");
+            const config = await response.json();
+            if (!Array.isArray(config.iceServers) || !config.iceServers.length) throw new Error("No ICE servers configured");
+            const hasTurn = config.iceServers.some(server => {
+              const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+              return urls.some(url => typeof url === "string" && /^turns?:/i.test(url));
+            });
+            const hint = $("#connectionHint");
+            hint.classList.toggle("success", hasTurn);
+            hint.classList.remove("error");
+            hint.textContent = hasTurn
+              ? "Direct connection plus private TURN relay are available for difficult networks."
+              : `Direct connection only. Some mobile or home networks need TURN. ${/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "Your friend cannot use your localhost address; both need a reachable site URL." : "Both people must open this same site address."}`;
+            return { iceServers: config.iceServers, iceCandidatePoolSize: 4 };
+          })
+          .catch(() => {
+            $("#connectionHint").textContent = `Relay settings could not be loaded. Direct connections may still work. ${/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "Your friend cannot use your localhost address; both need a reachable site URL." : "Serve this page from the app server to enable TURN settings."}`;
+            return defaultRtcConfig;
+          });
+      }
+      return rtcConfigPromise;
+    }
+
+    function encodeBase64Url(bytes) {
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+
+    function createParticipantId() {
+      return encodeBase64Url(crypto.getRandomValues(new Uint8Array(16)));
+    }
+
+    function decodeBase64Url(value) {
+      const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+      const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+      return Uint8Array.from(binary, character => character.charCodeAt(0));
+    }
+
+    async function importRoomKey(encodedKey) {
+      const rawKey = decodeBase64Url(encodedKey);
+      if (rawKey.byteLength !== 32) throw new Error("This invite has an invalid room key.");
+      roomCryptoKey = await crypto.subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+    }
+
+    async function encryptRoomPacket(payload) {
+      if (!roomCryptoKey) throw new Error("Room encryption is not ready.");
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ciphertext = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        roomCryptoKey,
+        textEncoder.encode(JSON.stringify(payload))
+      );
+      return JSON.stringify({ version: 1, iv: encodeBase64Url(iv), ciphertext: encodeBase64Url(new Uint8Array(ciphertext)) });
+    }
+
+    async function decryptRoomPacket(serialized) {
+      if (!roomCryptoKey) throw new Error("Room encryption is not ready.");
+      const packet = JSON.parse(serialized);
+      if (packet.version !== 1 || typeof packet.iv !== "string" || typeof packet.ciphertext !== "string") {
+        throw new Error("Invalid encrypted room message.");
+      }
+      const iv = decodeBase64Url(packet.iv);
+      const ciphertext = decodeBase64Url(packet.ciphertext);
+      if (iv.byteLength !== 12 || ciphertext.byteLength > 4096) throw new Error("Invalid encrypted room message.");
+      const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, roomCryptoKey, ciphertext);
+      return JSON.parse(textDecoder.decode(plaintext));
+    }
+
+    async function sendRoomPacket(payload) {
+      if (chatChannel?.readyState !== "open" || !roomCryptoKey) return false;
+      try {
+        const packet = await encryptRoomPacket(payload);
+        if (chatChannel?.readyState !== "open") return false;
+        chatChannel.send(packet);
+        return true;
+      } catch {
+        showToast("Could not encrypt this room message.");
+        return false;
+      }
+    }
+
+    function ageInYears(dateString) {
+      const birth = new Date(`${dateString}T00:00:00`);
+      if (!dateString || Number.isNaN(birth.getTime()) || birth > new Date()) return -1;
+      const today = new Date();
+      let age = today.getFullYear() - birth.getFullYear();
+      const beforeBirthday = today.getMonth() < birth.getMonth() ||
+        (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate());
+      if (beforeBirthday) age -= 1;
+      return age;
+    }
+
+    if (sessionStorage.getItem("private-watch-adult") === "yes") $("#ageGate").hidden = true;
+    $("#ageContinue").addEventListener("click", () => {
+      const age = ageInYears($("#birthDate").value);
+      if (age < 18) {
+        $("#ageError").textContent = age < 0 ? "Enter a valid date of birth to continue." : "You must be 18 or older to use Private Watch.";
+        return;
+      }
+      sessionStorage.setItem("private-watch-adult", "yes");
+      $("#ageGate").hidden = true;
+    });
+    $("#ageExit").addEventListener("click", () => {
+      document.body.innerHTML = "<main style='min-height:100vh;display:grid;place-items:center;text-align:center'><div><p class='eyebrow'>Private Watch</p><h1>Access unavailable</h1><p>This experience is only for adults aged 18 or older.</p></div></main>";
+    });
+
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds)) return "0:00";
+      const value = Math.max(0, Math.floor(seconds));
+      return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
+    }
+
+    function setVideoFile(file) {
+      if (!file) return;
+      const isMp4 = /\.mp4$/i.test(file.name) || file.type === "video/mp4";
+      if (!isMp4) {
+        showToast("Choose an MP4 video file.");
+        return;
+      }
+      if (!file.size) {
+        showToast("That MP4 file is empty. Choose another video.");
+        return;
+      }
+      currentVideoFile = file;
+      loadLocalVideo(file);
+      if (peer && peer.connectionState !== "closed") {
+        shareLocalVideo().then(shared => {
+          showToast(shared
+            ? "Your new video is playing locally and shared with your room partner."
+            : "Your video is playing here. This browser cannot stream it; load the same file on both devices.");
+        });
+      }
+    }
+
+    function loadLocalVideo(file) {
+      if (localVideoUrl) URL.revokeObjectURL(localVideoUrl);
+      localVideoUrl = URL.createObjectURL(file);
+      localCaptureStream = null;
+      remoteVideo = false;
+      player.srcObject = null;
+      player.src = localVideoUrl;
+      player.load();
+      playerShell.classList.remove("show-remote");
+      playerShell.classList.add("has-media");
+      $("#videoName").textContent = file.name;
+      $("#encryptVideoButton").disabled = false;
+      $("#playerNotice").hidden = true;
+      player.play().catch(() => {
+        if (player.error) handleVideoLoadError();
+        else if (!remoteVideo) setPlayerNotice("Video is ready. Tap play to start viewing.");
+      });
+    }
+
+    function setPlayerNotice(message, isError = false) {
+      const notice = $("#playerNotice");
+      notice.textContent = message;
+      notice.classList.toggle("error", isError);
+      notice.hidden = !message;
+    }
+
+    function activePlayer() {
+      return playerShell.classList.contains("show-remote") ? remotePlayer : player;
+    }
+
+    async function shareLocalVideo() {
+      if (!peer || !videoTransceiver || !player.src) return false;
+      if (typeof player.captureStream !== "function" && typeof player.mozCaptureStream !== "function") return false;
+      try {
+        if (!localCaptureStream) {
+          localCaptureStream = (player.captureStream || player.mozCaptureStream).call(player);
+        }
+        const videoTrack = localCaptureStream.getVideoTracks()[0] || null;
+        const audioTrack = localCaptureStream.getAudioTracks()[0] || null;
+        await videoTransceiver.sender.replaceTrack(videoTrack);
+        if (audioTransceiver) await audioTransceiver.sender.replaceTrack(audioTrack);
+        if (videoTrack && localVideoUrl !== lastAnnouncedVideoUrl) {
+          lastAnnouncedVideoUrl = localVideoUrl;
+          sendRoomPacket({ kind: "source", sourceId: localParticipantId });
+        }
+        return Boolean(videoTrack);
+      } catch {
+        return false;
+      }
+    }
+
+    function handleVideoLoadError() {
+      if (!player.error || !currentVideoFile) return;
+      const message = player.error.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+        ? "This MP4 uses a codec this browser cannot play. Try an H.264 video, or use a current Chrome, Safari, or Firefox browser."
+        : "This video could not be opened. Check that the file is a complete MP4 and try again.";
+      setPlayerNotice(message, true);
+      showToast(message);
+    }
+
+    function createVideoNonce(prefix, index) {
+      const nonce = new Uint8Array(12);
+      nonce.set(prefix, 0);
+      new DataView(nonce.buffer).setUint32(8, index);
+      return nonce;
+    }
+
+    function createVideoAad(header, index) {
+      const chunkIndex = new Uint8Array(4);
+      new DataView(chunkIndex.buffer).setUint32(0, index);
+      const aad = new Uint8Array(header.length + chunkIndex.length);
+      aad.set(header);
+      aad.set(chunkIndex, header.length);
+      return aad;
+    }
+
+    async function deriveVideoKey(passphrase, salt) {
+      const material = await crypto.subtle.importKey("raw", textEncoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" },
+        material,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    function makeVideoHeader(file, salt, noncePrefix) {
+      const mime = textEncoder.encode(file.type || "video/mp4");
+      if (mime.length > 1024) throw new Error("This video's media type is too long to store safely.");
+      const header = new Uint8Array(42 + mime.length);
+      const view = new DataView(header.buffer);
+      header.set(videoMagic, 0);
+      header.set(salt, 4);
+      header.set(noncePrefix, 20);
+      view.setUint32(28, videoChunkSize);
+      view.setBigUint64(32, BigInt(file.size));
+      view.setUint16(40, mime.length);
+      header.set(mime, 42);
+      return header;
+    }
+
+    async function encryptVideoFile(file, passphrase, reportProgress) {
+      if (!file.size || file.size > maxVideoBytes) throw new Error("Choose a video smaller than 1 GB.");
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const noncePrefix = crypto.getRandomValues(new Uint8Array(8));
+      const header = makeVideoHeader(file, salt, noncePrefix);
+      const key = await deriveVideoKey(passphrase, salt);
+      const parts = [header];
+      const chunkCount = Math.ceil(file.size / videoChunkSize);
+      for (let index = 0; index < chunkCount; index += 1) {
+        const start = index * videoChunkSize;
+        const plaintext = await file.slice(start, Math.min(start + videoChunkSize, file.size)).arrayBuffer();
+        const ciphertext = await crypto.subtle.encrypt({
+          name: "AES-GCM",
+          iv: createVideoNonce(noncePrefix, index),
+          additionalData: createVideoAad(header, index)
+        }, key, plaintext);
+        parts.push(ciphertext);
+        reportProgress(Math.round((index + 1) / chunkCount * 100));
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      return new Blob(parts, { type: "application/vnd.private-watch.encrypted" });
+    }
+
+    async function decryptVideoFile(file, passphrase, reportProgress) {
+      if (file.size < 42) throw new Error("This is not a valid Private Watch encrypted video.");
+      const base = new Uint8Array(await file.slice(0, 42).arrayBuffer());
+      if (!videoMagic.every((byte, index) => base[index] === byte)) {
+        throw new Error("This is not a valid Private Watch encrypted video.");
+      }
+      const view = new DataView(base.buffer, base.byteOffset, base.byteLength);
+      const chunkSize = view.getUint32(28);
+      const plaintextSizeBig = view.getBigUint64(32);
+      const mimeLength = view.getUint16(40);
+      if (chunkSize !== videoChunkSize || plaintextSizeBig === 0n || plaintextSizeBig > BigInt(maxVideoBytes)) {
+        throw new Error("This encrypted video uses an unsupported or invalid format.");
+      }
+      const plaintextSize = Number(plaintextSizeBig);
+      const headerLength = 42 + mimeLength;
+      if (file.size < headerLength) throw new Error("This encrypted video is incomplete.");
+      const header = new Uint8Array(await file.slice(0, headerLength).arrayBuffer());
+      const mime = textDecoder.decode(header.slice(42));
+      const chunkCount = Math.ceil(plaintextSize / videoChunkSize);
+      const expectedSize = headerLength + plaintextSize + chunkCount * 16;
+      if (file.size !== expectedSize) throw new Error("This encrypted video is incomplete or has been modified.");
+      const salt = header.slice(4, 20);
+      const noncePrefix = header.slice(20, 28);
+      const key = await deriveVideoKey(passphrase, salt);
+      const parts = [];
+      let fileOffset = headerLength;
+      for (let index = 0; index < chunkCount; index += 1) {
+        const plaintextLength = Math.min(videoChunkSize, plaintextSize - index * videoChunkSize);
+        const ciphertextLength = plaintextLength + 16;
+        const ciphertext = await file.slice(fileOffset, fileOffset + ciphertextLength).arrayBuffer();
+        const plaintext = await crypto.subtle.decrypt({
+          name: "AES-GCM",
+          iv: createVideoNonce(noncePrefix, index),
+          additionalData: createVideoAad(header, index)
+        }, key, ciphertext);
+        parts.push(plaintext);
+        fileOffset += ciphertextLength;
+        reportProgress(Math.round((index + 1) / chunkCount * 100));
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      return new File(parts, "decrypted-video", { type: mime || "video/mp4" });
+    }
+
+    function openVideoCrypto(mode, encryptedFile = null) {
+      videoCryptoMode = mode;
+      pendingEncryptedVideo = encryptedFile;
+      const encrypting = mode === "encrypt";
+      $("#videoCryptoTitle").textContent = encrypting ? "Encrypt a video copy" : "Decrypt and play video";
+      $("#videoCryptoCopy").textContent = encrypting
+        ? "Create an authenticated encrypted file. Keep the passphrase safe; it cannot be recovered."
+        : "Decrypt this file only in your browser and open it for local playback.";
+      $("#confirmPassphraseWrap").hidden = !encrypting;
+      $("#runVideoCrypto").textContent = encrypting ? "Encrypt and download" : "Decrypt and play";
+      $("#videoPassphrase").value = "";
+      $("#confirmVideoPassphrase").value = "";
+      $("#cryptoProgress").hidden = true;
+      $("#cryptoProgress").value = 0;
+      $("#cryptoStatus").textContent = "";
+      $("#cryptoStatus").classList.remove("error");
+      $("#videoCryptoDialog").hidden = false;
+      $("#videoPassphrase").focus();
+    }
+
+    function downloadEncryptedVideo(blob, originalName) {
+      const name = originalName.replace(/\.[^.]+$/, "") || "private-video";
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${name}.pwatch`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    $("#encryptVideoButton").addEventListener("click", () => {
+      if (currentVideoFile) openVideoCrypto("encrypt");
+    });
+    $("#openEncryptedButton").addEventListener("click", () => $("#encryptedFileInput").click());
+    $("#encryptedFileInput").addEventListener("change", event => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (file) openVideoCrypto("decrypt", file);
+    });
+    $("#videoCryptoClose").addEventListener("click", () => { $("#videoCryptoDialog").hidden = true; });
+    $("#cancelVideoCrypto").addEventListener("click", () => { $("#videoCryptoDialog").hidden = true; });
+    $("#runVideoCrypto").addEventListener("click", async () => {
+      const passphrase = $("#videoPassphrase").value;
+      const status = $("#cryptoStatus");
+      status.classList.remove("error");
+      if (passphrase.length < 12) {
+        status.textContent = "Use a passphrase with at least 12 characters.";
+        status.classList.add("error");
+        return;
+      }
+      if (videoCryptoMode === "encrypt" && passphrase !== $("#confirmVideoPassphrase").value) {
+        status.textContent = "The passphrases do not match.";
+        status.classList.add("error");
+        return;
+      }
+      const progress = $("#cryptoProgress");
+      progress.hidden = false;
+      progress.value = 0;
+      $("#runVideoCrypto").disabled = true;
+      $("#cancelVideoCrypto").disabled = true;
+      status.textContent = videoCryptoMode === "encrypt" ? "Encrypting locally…" : "Decrypting locally…";
+      try {
+        if (videoCryptoMode === "encrypt") {
+          const encrypted = await encryptVideoFile(currentVideoFile, passphrase, value => { progress.value = value; });
+          downloadEncryptedVideo(encrypted, currentVideoFile.name);
+          status.textContent = "Encrypted copy downloaded. The original video is unchanged.";
+        } else {
+          const decrypted = await decryptVideoFile(pendingEncryptedVideo, passphrase, value => { progress.value = value; });
+          currentVideoFile = decrypted;
+          loadLocalVideo(decrypted);
+          $("#videoCryptoDialog").hidden = true;
+          showToast("Video decrypted locally and ready to play.");
+        }
+      } catch (error) {
+        status.textContent = videoCryptoMode === "decrypt"
+          ? "Could not decrypt. Check the passphrase and make sure the file is intact."
+          : error.message;
+        status.classList.add("error");
+      } finally {
+        $("#runVideoCrypto").disabled = false;
+        $("#cancelVideoCrypto").disabled = false;
+      }
+    });
+
+    $("#chooseVideo").addEventListener("click", () => fileInput.click());
+    $("#emptyChooseVideo").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", event => {
+      setVideoFile(event.target.files[0]);
+      event.target.value = "";
+    });
+    player.addEventListener("error", handleVideoLoadError);
+    for (const eventName of ["dragenter", "dragover"]) {
+      playerShell.addEventListener(eventName, event => { event.preventDefault(); playerShell.classList.add("dragging"); });
+    }
+    for (const eventName of ["dragleave", "drop"]) {
+      playerShell.addEventListener(eventName, event => { event.preventDefault(); playerShell.classList.remove("dragging"); });
+    }
+    playerShell.addEventListener("drop", event => setVideoFile(event.dataTransfer.files[0]));
+    for (const mediaElement of [player, remotePlayer]) {
+      mediaElement.addEventListener("loadedmetadata", () => {
+        if (activePlayer() === mediaElement) $("#duration").textContent = formatTime(mediaElement.duration);
+      });
+      mediaElement.addEventListener("timeupdate", () => {
+        if (activePlayer() !== mediaElement) return;
+        $("#currentTime").textContent = formatTime(mediaElement.currentTime);
+        if (!$("#seek").matches(":active") && Number.isFinite(mediaElement.duration) && mediaElement.duration > 0) {
+          $("#seek").value = String(Math.round(mediaElement.currentTime / mediaElement.duration * 1000));
+        }
+      });
+      mediaElement.addEventListener("play", () => {
+        if (activePlayer() !== mediaElement) return;
+        $("#playIcon").innerHTML = "<path d='M6 4h5v16H6zm8 0h5v16h-5z'/>";
+        $("#playButton").setAttribute("aria-label", "Pause");
+        $("#playButton").title = "Pause";
+        if (!isRemoteControl) sendSync("play");
+      });
+      mediaElement.addEventListener("pause", () => {
+        if (activePlayer() !== mediaElement) return;
+        $("#playIcon").innerHTML = "<path d='M7 4v16l13-8z'/>";
+        $("#playButton").setAttribute("aria-label", "Play");
+        $("#playButton").title = "Play";
+        if (!isRemoteControl) sendSync("pause");
+      });
+      mediaElement.addEventListener("playing", () => {
+        if (activePlayer() !== mediaElement) return;
+        setPlayerNotice("");
+        if (mediaElement === player) shareLocalVideo();
+      });
+      mediaElement.addEventListener("waiting", () => {
+        if (activePlayer() === mediaElement) setPlayerNotice("Video is buffering. Playback will continue when data arrives.");
+      });
+      mediaElement.addEventListener("error", () => {
+        if (activePlayer() === mediaElement && mediaElement === remotePlayer) {
+          setPlayerNotice("The room video stream was interrupted. Check the connection or ask your partner to share again.", true);
+        }
+      });
+    }
+    $("#playButton").addEventListener("click", () => {
+      const currentPlayer = activePlayer();
+      currentPlayer.paused ? currentPlayer.play().catch(() => {}) : currentPlayer.pause();
+    });
+    $("#seek").addEventListener("input", event => {
+      const currentPlayer = activePlayer();
+      if (Number.isFinite(currentPlayer.duration)) {
+        currentPlayer.currentTime = Number(event.target.value) / 1000 * currentPlayer.duration;
+        sendSync("seek", currentPlayer.currentTime);
+      }
+    });
+    $("#volume").addEventListener("input", event => { activePlayer().volume = Number(event.target.value); });
+    $("#fullScreenButton").addEventListener("click", () => {
+      const currentPlayer = activePlayer();
+      if (currentPlayer.requestFullscreen) currentPlayer.requestFullscreen();
+      else if (currentPlayer.webkitEnterFullscreen) currentPlayer.webkitEnterFullscreen();
+    });
+
+    function sendSync(action, time) {
+      if (!isRemoteControl) {
+        const sourceId = activePlayer() === remotePlayer ? remoteParticipantId : localParticipantId;
+        sendRoomPacket({ kind: "sync", action, time, sourceId });
+      }
+    }
+
+    function setConnectionState(connected) {
+      $("#connectionDot").classList.toggle("online", connected);
+      $("#roomDot").classList.toggle("online", connected);
+      $("#connectionLabel").textContent = connected ? "guest connected" : "just you for now";
+      $("#roomLabel").textContent = connected ? "Connected" : "Not connected";
+      $("#chatState").textContent = connected ? "connected" : "offline";
+      chatInput.disabled = !connected;
+      $("#sendButton").disabled = !connected;
+      $("#copyRoomButton").disabled = !connected;
+      $("#disconnectButton").disabled = !peer;
+      chatInput.placeholder = connected ? "Write a message" : "Connect to send a message";
+    }
+
+    function setConnectionProgress(state) {
+      const hint = $("#connectionHint");
+      hint.classList.remove("success", "error");
+      if (state === "connecting") {
+        $("#connectionLabel").textContent = "connecting…";
+        $("#roomLabel").textContent = "Connecting…";
+        hint.textContent = "Waiting for your friend’s browser. Keep both room pages open while they join.";
+      } else if (state === "disconnected") {
+        $("#connectionLabel").textContent = "reconnecting…";
+        $("#roomLabel").textContent = "Reconnecting…";
+        hint.textContent = "The connection paused. Trying to reconnect…";
+      } else if (state === "failed") {
+        $("#connectionDot").classList.remove("online");
+        $("#roomDot").classList.remove("online");
+        $("#connectionLabel").textContent = "not connected";
+        $("#roomLabel").textContent = "Could not connect";
+        hint.classList.add("error");
+        hint.textContent = "This network blocked the direct connection. Configure TURN on the app server, then create a fresh invite.";
+      } else if (state === "connected") {
+        hint.classList.add("success");
+        hint.textContent = "Connected directly. Chat messages will show Delivered when your friend receives them.";
+      }
+    }
+
+    function addMessage(text, author, mine = false) {
+      $("#chatEmpty").hidden = true;
+      const row = document.createElement("article");
+      row.className = `message${mine ? " mine" : ""}`;
+      const meta = document.createElement("div");
+      meta.className = "message-meta";
+      const name = document.createElement("span");
+      name.textContent = author;
+      const time = document.createElement("time");
+      time.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      meta.append(name, time);
+      const bubble = document.createElement("div");
+      bubble.className = "message-bubble";
+      bubble.textContent = text;
+      row.append(meta, bubble);
+      messages.append(row);
+      messages.scrollTop = messages.scrollHeight;
+      return row;
+    }
+
+    function setMessageDelivery(row, status, retry) {
+      let delivery = row.querySelector(".message-delivery");
+      if (!delivery) {
+        delivery = document.createElement("span");
+        delivery.className = "message-delivery";
+        row.querySelector(".message-meta").append(delivery);
+      }
+      delivery.textContent = status;
+      delivery.setAttribute("aria-label", status);
+      let retryButton = row.querySelector(".message-retry");
+      if (retry && !retryButton) {
+        retryButton = document.createElement("button");
+        retryButton.className = "message-retry";
+        retryButton.type = "button";
+        retryButton.textContent = "Retry";
+        retryButton.addEventListener("click", retry);
+        row.append(retryButton);
+      } else if (!retry && retryButton) {
+        retryButton.remove();
+      }
+    }
+
+    async function transmitChatMessage(id, text, row) {
+      setMessageDelivery(row, "Sending", null);
+      const sent = await sendRoomPacket({ kind: "chat", id, text });
+      if (!sent) {
+        pendingMessages.delete(id);
+        setMessageDelivery(row, "Not sent", () => transmitChatMessage(id, text, row));
+        return;
+      }
+      const timeout = setTimeout(() => {
+        if (pendingMessages.has(id)) {
+          pendingMessages.delete(id);
+          setMessageDelivery(row, "Not confirmed", () => transmitChatMessage(id, text, row));
+        }
+      }, 10000);
+      pendingMessages.set(id, { row, timeout });
+      setMessageDelivery(row, "Sent", null);
+    }
+
+    $("#chatForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || chatChannel?.readyState !== "open") return;
+      if (chatChannel.bufferedAmount > 256 * 1024) {
+        showToast("Message is waiting for the connection to catch up. Try again shortly.");
+        return;
+      }
+      const id = crypto.randomUUID();
+      const row = addMessage(text, "You", true);
+      chatInput.value = "";
+      await transmitChatMessage(id, text, row);
+    });
+
+    function attachChatChannel(channel) {
+      chatChannel = channel;
+      channel.onopen = () => { setConnectionState(true); showToast("Private connection established."); };
+      channel.onclose = () => {
+        setConnectionState(false);
+        for (const [id, pending] of pendingMessages) {
+          clearTimeout(pending.timeout);
+          pendingMessages.delete(id);
+          setMessageDelivery(pending.row, "Connection lost", () => transmitChatMessage(id, pending.row.querySelector(".message-bubble").textContent, pending.row));
+        }
+      };
+      channel.onmessage = async event => {
+        let data;
+        try { data = await decryptRoomPacket(event.data); } catch { return; }
+        if (data.kind === "chat" && typeof data.id === "string" && typeof data.text === "string") {
+          if (!receivedMessageIds.has(data.id)) {
+            receivedMessageIds.add(data.id);
+            if (receivedMessageIds.size > 1000) receivedMessageIds.delete(receivedMessageIds.values().next().value);
+            addMessage(data.text.slice(0, 1000), "Guest");
+          }
+          await sendRoomPacket({ kind: "ack", id: data.id });
+        }
+        if (data.kind === "ack" && typeof data.id === "string") {
+          const pending = pendingMessages.get(data.id);
+          if (pending) {
+            clearTimeout(pending.timeout);
+            pendingMessages.delete(data.id);
+            setMessageDelivery(pending.row, "Delivered", null);
+          }
+        }
+        if (data.kind === "source" && data.sourceId === remoteParticipantId) {
+          playerShell.classList.add("show-remote");
+          remotePlayer.play().catch(() => showToast("Tap play to begin your room partner's video."));
+        }
+        if (data.kind === "sync") {
+          isRemoteControl = true;
+          const currentPlayer = data.sourceId === localParticipantId ? player
+            : data.sourceId === remoteParticipantId ? remotePlayer : activePlayer();
+          if (data.action === "play") currentPlayer.play().catch(() => {});
+          if (data.action === "pause") currentPlayer.pause();
+          if (data.action === "seek" && Number.isFinite(data.time) && Number.isFinite(currentPlayer.duration)) {
+            currentPlayer.currentTime = Math.max(0, Math.min(data.time, currentPlayer.duration));
+          }
+          setTimeout(() => { isRemoteControl = false; }, 250);
+        }
+      };
+    }
+
+    function waitForIce(peerConnection) {
+      if (peerConnection.iceGatheringState === "complete") return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const cleanup = () => {
+          clearTimeout(timeout);
+          peerConnection.removeEventListener("icegatheringstatechange", checkState);
+        };
+        const checkState = () => {
+          if (peerConnection.iceGatheringState === "complete") {
+            cleanup();
+            resolve();
+          }
+        };
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error("Network route discovery took too long. Check your connection and create a fresh invite."));
+        }, 25000);
+        peerConnection.addEventListener("icegatheringstatechange", checkState);
+        checkState();
+      });
+    }
+
+    function resetPeer() {
+      if (chatChannel) chatChannel.close();
+      if (peer) peer.close();
+      peer = null;
+      chatChannel = null;
+      videoTransceiver = null;
+      audioTransceiver = null;
+      localCaptureStream = null;
+      remoteStream = null;
+      localParticipantId = null;
+      remoteParticipantId = null;
+      lastAnnouncedVideoUrl = null;
+      roomCryptoKey = null;
+      remoteVideo = false;
+      remotePlayer.pause();
+      remotePlayer.srcObject = null;
+      playerShell.classList.remove("show-remote");
+      player.pause();
+      player.srcObject = null;
+      if (localVideoUrl) player.src = localVideoUrl;
+      else player.removeAttribute("src");
+      setConnectionState(false);
+      $("#disconnectButton").disabled = true;
+    }
+
+    async function setupPeer() {
+      resetPeer();
+      if (!("RTCPeerConnection" in window)) throw new Error("This browser does not support peer-to-peer rooms.");
+      const rtcConfig = await loadRtcConfig();
+      peer = new RTCPeerConnection(rtcConfig);
+      peer.onconnectionstatechange = () => {
+        if (peer?.connectionState === "connected") {
+          setConnectionState(chatChannel?.readyState === "open");
+          setConnectionProgress("connected");
+        }
+        if (peer?.connectionState === "failed") {
+          setConnectionState(false);
+          setConnectionProgress("failed");
+          showToast("Connection failed. Create a fresh invite and try another network.");
+        }
+        if (peer?.connectionState === "disconnected") {
+          setConnectionState(false);
+          setConnectionProgress("disconnected");
+        }
+        if (peer?.connectionState === "connecting") setConnectionProgress("connecting");
+      };
+      peer.ontrack = event => {
+        remoteVideo = true;
+        if (!remoteStream) remoteStream = new MediaStream();
+        if (!remoteStream.getTracks().some(track => track.id === event.track.id)) remoteStream.addTrack(event.track);
+        remotePlayer.srcObject = event.streams[0] || remoteStream;
+        playerShell.classList.add("show-remote");
+        playerShell.classList.add("has-media");
+        $("#videoName").textContent = "Live video from your room partner";
+        remotePlayer.play().catch(() => showToast("Tap play to begin your room partner's video."));
+      };
+      peer.ondatachannel = event => attachChatChannel(event.channel);
+      $("#disconnectButton").disabled = false;
+      return peer;
+    }
+
+    async function prepareLocalTransceivers(connection) {
+      videoTransceiver = connection.addTransceiver("video", { direction: "sendrecv" });
+      audioTransceiver = connection.addTransceiver("audio", { direction: "sendrecv" });
+      return shareLocalVideo();
+    }
+
+    $("#inviteButton").addEventListener("click", () => {
+      $("#pairDialog").hidden = false;
+      document.querySelector('[data-tab="host"]').click();
+    });
+    document.querySelectorAll(".pair-tab").forEach(tab => tab.addEventListener("click", () => {
+      document.querySelectorAll(".pair-tab").forEach(item => item.classList.toggle("active", item === tab));
+      $("#hostStep").classList.toggle("active", tab.dataset.tab === "host");
+      $("#guestStep").classList.toggle("active", tab.dataset.tab === "guest");
+      $("#pairTitle").textContent = tab.dataset.tab === "host" ? "Invite someone in" : "Join a room";
+    }));
+    $("#pairClose").addEventListener("click", () => { $("#pairDialog").hidden = true; });
+    $("#createOffer").addEventListener("click", async () => {
+      $("#hostError").textContent = "";
+      try {
+        if (!crypto?.subtle) throw new Error("This browser does not support secure room encryption.");
+        const rawRoomKey = crypto.getRandomValues(new Uint8Array(32));
+        const connection = await setupPeer();
+        localParticipantId = createParticipantId();
+        await importRoomKey(encodeBase64Url(rawRoomKey));
+        const channel = connection.createDataChannel("private-watch-chat", { ordered: true });
+        attachChatChannel(channel);
+        const videoShared = await prepareLocalTransceivers(connection);
+        const offer = await connection.createOffer();
+        await connection.setLocalDescription(offer);
+        await waitForIce(connection);
+        $("#offerCode").value = JSON.stringify({
+          app: "private-watch",
+          version: 2,
+          participantId: localParticipantId,
+          description: connection.localDescription,
+          roomKey: encodeBase64Url(rawRoomKey)
+        });
+        $("#copyOffer").disabled = false;
+        showToast(videoShared
+          ? "Invite ready. Your video will stream directly to your guest."
+          : "Invite ready. Either person can add and share an MP4.");
+      } catch (error) {
+        resetPeer();
+        $("#hostError").textContent = error.message;
+      }
+    });
+    $("#acceptAnswer").addEventListener("click", async () => {
+      $("#hostError").textContent = "";
+      try {
+        if (!peer || !$("#answerCode").value.trim()) throw new Error("Create an invite first, then paste your guest's answer.");
+        const answerPayload = JSON.parse($("#answerCode").value);
+        if (answerPayload.app === "private-watch" && answerPayload.version === 2) {
+          if (typeof answerPayload.participantId !== "string" || answerPayload.description?.type !== "answer") {
+            throw new Error("This answer is incomplete.");
+          }
+          remoteParticipantId = answerPayload.participantId;
+          await peer.setRemoteDescription(answerPayload.description);
+        } else {
+          remoteParticipantId = "legacy-peer";
+          await peer.setRemoteDescription(answerPayload);
+        }
+        $("#pairDialog").hidden = true;
+        setConnectionProgress("connecting");
+      } catch (error) {
+        $("#hostError").textContent = error instanceof SyntaxError
+          ? "That answer code is not valid JSON. Copy the complete code and try again."
+          : `Could not apply that answer: ${error.message}`;
+      }
+    });
+    $("#createAnswer").addEventListener("click", async () => {
+      $("#guestError").textContent = "";
+      try {
+        const invitation = JSON.parse($("#guestOffer").value);
+        if (invitation.app !== "private-watch" || ![1, 2].includes(invitation.version) ||
+          invitation.description?.type !== "offer" || !invitation.description.sdp ||
+          typeof invitation.roomKey !== "string") throw new Error("This does not look like a current private room invite.");
+        const connection = await setupPeer();
+        remoteParticipantId = typeof invitation.participantId === "string" ? invitation.participantId : "legacy-peer";
+        localParticipantId = createParticipantId();
+        await importRoomKey(invitation.roomKey);
+        await connection.setRemoteDescription(invitation.description);
+        videoTransceiver = connection.getTransceivers().find(transceiver => transceiver.receiver.track.kind === "video") || null;
+        audioTransceiver = connection.getTransceivers().find(transceiver => transceiver.receiver.track.kind === "audio") || null;
+        if (videoTransceiver) videoTransceiver.direction = "sendrecv";
+        if (audioTransceiver) audioTransceiver.direction = "sendrecv";
+        await shareLocalVideo();
+        const answer = await connection.createAnswer();
+        await connection.setLocalDescription(answer);
+        await waitForIce(connection);
+        $("#guestAnswer").value = JSON.stringify({
+          app: "private-watch",
+          version: 2,
+          participantId: localParticipantId,
+          description: connection.localDescription
+        });
+        $("#copyAnswer").disabled = false;
+        setConnectionProgress("connecting");
+        showToast("Answer ready. Return it privately to your host and keep this page open.");
+      } catch (error) {
+        resetPeer();
+        $("#guestError").textContent = error.message.includes("JSON") ? "That invite code is not valid. Copy the complete code and try again." : error.message;
+      }
+    });
+
+    async function copyText(value) {
+      if (!value) return;
+      try { await navigator.clipboard.writeText(value); showToast("Copied to clipboard."); }
+      catch { showToast("Clipboard unavailable. Select and copy the code manually."); }
+    }
+    $("#copyOffer").addEventListener("click", () => copyText($("#offerCode").value));
+    $("#copyAnswer").addEventListener("click", () => copyText($("#guestAnswer").value));
+    $("#copyRoomButton").addEventListener("click", () => copyText("Private Watch room connected. Ask your host for the video invite if it is not already playing."));
+    $("#disconnectButton").addEventListener("click", () => { resetPeer(); showToast("You left the room."); });
+
+    window.addEventListener("beforeunload", () => {
+      if (localVideoUrl) URL.revokeObjectURL(localVideoUrl);
+      if (peer) peer.close();
+    });
+  </script>
+</body>
+</html>
